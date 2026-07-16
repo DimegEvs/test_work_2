@@ -1,10 +1,12 @@
 import logging
 
 from fastapi import APIRouter, Depends, Request, status
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import rate_limit_dependency
+from app.db.database import get_db
+from app.handlers.contact_handler import ContactHandler
 from app.schemas.contact import ContactRequest, ContactResponse
-from app.services.contact_service import ContactService
 
 logger = logging.getLogger(__name__)
 
@@ -26,6 +28,7 @@ RESPONSES = {
 async def submit_contact(
     payload: ContactRequest,
     request: Request,
+    session: AsyncSession = Depends(get_db),
     _: None = Depends(rate_limit_dependency),
 ) -> ContactResponse:
     """
@@ -34,11 +37,12 @@ async def submit_contact(
     Args:
         payload: Валидированные данные формы.
         request: Входящий HTTP-запрос.
+        session: Асинхронная сессия БД.
 
     Returns:
         Результат обработки с информацией о тональности и ответе AI.
     """
     client_ip = request.client.host if request.client else "unknown"
     logger.info(f"Contact form submitted from {client_ip}")
-    service = ContactService()
-    return await service.process(payload, client_ip)
+    handler = ContactHandler()
+    return await handler.process(session, payload, client_ip)

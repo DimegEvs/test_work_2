@@ -3,10 +3,13 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 
+from app.api.v1.router import api_router
 from app.config import settings
 from app.core.cors import setup_cors
 from app.core.exception_handlers import register_exception_handlers
 from app.core.logging_config import setup_logging
+from app.db.base import Base
+from app.db.database import engine
 
 
 @asynccontextmanager
@@ -21,6 +24,7 @@ async def lifespan(app: FastAPI):
     for dir_path in [settings.log_path, settings.metrics_path, settings.rate_limit_path]:
         dir_path.mkdir(parents=True, exist_ok=True)
         logger.debug(f"Ensured directory: {dir_path}")
+
 
     logger.info(
         f"Startup complete | AI enabled: {settings.openai_configured} | "
@@ -50,6 +54,7 @@ def create_app() -> FastAPI:
 
     setup_cors(app)
     register_exception_handlers(app)
+    app.include_router(api_router)
 
     return app
 

@@ -36,6 +36,11 @@ class Settings(BaseSettings):
     ai_enabled: bool = True
     ai_timeout_seconds: int = 15
 
+    database_url: str = "postgresql+asyncpg://postgres:postgres@localhost:5432/contact_form"
+    db_pool_size: int = 10
+    db_max_overflow: int = 20
+    db_echo: bool = False
+
     storage_dir: str = "storage"
     log_dir: str = "storage/logs"
     metrics_dir: str = "storage/metrics"
