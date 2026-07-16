@@ -1,3 +1,25 @@
+# Environment
 .env
-.venv
+.venv/
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+dist/
+build/
+
+# Storage (runtime data)
+storage/logs/*
+storage/metrics/*
+storage/rate_limit/*
+!storage/logs/.gitkeep
+!storage/metrics/.gitkeep
+!storage/rate_limit/.gitkeep
+
+# IDE
+.vscode/
+.idea/
+
 PLAN.md
