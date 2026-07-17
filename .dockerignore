@@ -21,3 +21,4 @@ docker-compose.yml
 README.md
 tests/
 *.md
+PLAN.md
