@@ -32,11 +32,13 @@ class Settings(BaseSettings):
     email_from: str = "noreply@example.com"
 
     openai_api_key: str = ""
-    openai_model: str = "gpt-4o-mini"
+    openai_base_url: str = "https://openrouter.ai/api/v1"
+    openai_model: str = "nvidia/nemotron-3-ultra-550b-a55b:free"
     ai_enabled: bool = True
     ai_timeout_seconds: int = 15
 
     database_url: str = "postgresql+asyncpg://postgres:postgres@localhost:5432/contact_form"
+    test_database_url: str = "postgresql+asyncpg://postgres:postgres@localhost:5432/contact_form_test"
     db_pool_size: int = 10
     db_max_overflow: int = 20
     db_echo: bool = False

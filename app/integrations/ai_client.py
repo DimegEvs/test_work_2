@@ -1,5 +1,6 @@
 import logging
 
+import httpx
 from openai import AsyncOpenAI
 
 from app.config import settings
@@ -20,12 +21,35 @@ class AIClient:
         if settings.openai_configured:
             self._client = AsyncOpenAI(
                 api_key=settings.openai_api_key,
+                base_url=settings.openai_base_url,
                 timeout=settings.ai_timeout_seconds,
+                http_client=httpx.AsyncClient(trust_env=False),
             )
 
     @property
     def available(self) -> bool:
         return self._client is not None
+
+    async def check(self) -> bool:
+        """
+        Проверка доступности AI-сервиса.
+
+        Returns:
+            True если AI доступен, иначе False.
+        """
+        if not self.available:
+            return False
+
+        try:
+            await self._client.chat.completions.create(
+                model=settings.openai_model,
+                messages=[{"role": "user", "content": "ok"}],
+                max_tokens=2,
+                temperature=0,
+            )
+            return True
+        except Exception:
+            return False
 
     async def analyze_sentiment(self, comment: str) -> tuple[str, bool]:
         """
@@ -42,19 +66,25 @@ class AIClient:
             return "unknown", False
 
         prompt = (
-            "Analyze the sentiment of the following text. "
-            "Respond with a single word: positive, negative, or neutral.\n\n"
-            f"Text: {comment}"
+            "Проанализируй тональность следующего текста. "
+            "Ответь одним словом: positive, negative или neutral.\n\n"
+            f"Текст: {comment}"
         )
 
         try:
             response = await self._client.chat.completions.create(
                 model=settings.openai_model,
                 messages=[{"role": "user", "content": prompt}],
-                max_tokens=10,
+                max_tokens=1000,
                 temperature=0,
             )
-            sentiment = response.choices[0].message.content.strip().lower()
+            raw = response.choices[0].message.content.strip().lower()
+            if "positive" in raw:
+                sentiment = "positive"
+            elif "negative" in raw:
+                sentiment = "negative"
+            else:
+                sentiment = "neutral"
             if sentiment not in ("positive", "negative", "neutral"):
                 sentiment = "neutral"
             return sentiment, True
@@ -79,6 +109,7 @@ class AIClient:
         prompt = (
             "You are a customer support assistant. Write a polite, concise reply "
             "to the following message. Keep it under 150 words.\n\n"
+            "Russian language answer"
             f"Name: {name}\n"
             f"Message: {comment}"
         )
@@ -87,7 +118,7 @@ class AIClient:
             response = await self._client.chat.completions.create(
                 model=settings.openai_model,
                 messages=[{"role": "user", "content": prompt}],
-                max_tokens=200,
+                max_tokens=10000,
                 temperature=0.7,
             )
             reply = response.choices[0].message.content.strip()
