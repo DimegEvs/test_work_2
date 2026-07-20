@@ -37,7 +37,7 @@ class Settings(BaseSettings):
     ai_enabled: bool = True
     ai_timeout_seconds: int = 15
 
-    database_url: str = "postgresql+asyncpg://postgres:postgres@localhost:5432/contact_form"
+    DATABASE_URL: str = "postgresql+asyncpg://postgres:postgres@localhost:5432/contact_form"
     test_database_url: str = "postgresql+asyncpg://postgres:postgres@localhost:5432/contact_form_test"
     db_pool_size: int = 10
     db_max_overflow: int = 20

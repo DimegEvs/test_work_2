@@ -2,6 +2,7 @@ import logging
 from datetime import datetime, timedelta, timezone
 
 from sqlalchemy import func, select
+from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.models import MetricsModel, RequestLogModel
@@ -21,23 +22,15 @@ class MetricsService(BaseService[MetricsModel]):
     async def increment_counter(
         cls, session: AsyncSession, key: str, amount: int = 1, *, commit: bool = True
     ) -> None:
-        """
-        Увеличение счётчика метрики (upsert).
-
-        Args:
-            session: Асинхронная сессия БД.
-            key: Ключ метрики (например 'total_requests', 'status:200').
-            amount: Значение инкремента.
-            commit: True — полная фиксация, False — только flush.
-        """
-        result = await session.execute(
-            select(cls.model).where(cls.model.key == key)
+        stmt = (
+            pg_insert(cls.model)
+            .values(key=key, value=amount)
+            .on_conflict_do_update(
+                index_elements=[cls.model.key],
+                set_={"value": cls.model.value + amount},
+            )
         )
-        metric = result.scalar_one_or_none()
-        if metric:
-            metric.value += amount
-        else:
-            session.add(cls.model(key=key, value=amount))
+        await session.execute(stmt)
         await session.flush()
         if commit:
             await session.commit()

@@ -115,6 +115,41 @@ async def test_metrics_service_increment_and_get(db_session: AsyncSession):
 
 
 @pytest.mark.asyncio
+async def test_metrics_service_increment_new_key_inserted(db_session: AsyncSession):
+    await MetricsService.increment_counter(db_session, "sentiment:positive", commit=False)
+    await db_session.commit()
+
+    counters = await MetricsService.get_all_counters(db_session)
+    assert "sentiment:positive" in counters
+    assert counters["sentiment:positive"] == 1
+
+
+@pytest.mark.asyncio
+async def test_metrics_service_increment_many(db_session: AsyncSession):
+    for _ in range(50):
+        await MetricsService.increment_counter(db_session, "total_requests", commit=False)
+    await db_session.commit()
+
+    counters = await MetricsService.get_all_counters(db_session)
+    assert counters["total_requests"] == 50
+
+
+@pytest.mark.asyncio
+async def test_metrics_service_increment_mixed_keys_atomic(db_session: AsyncSession):
+    await MetricsService.increment_counter(db_session, "a", commit=False)
+    await MetricsService.increment_counter(db_session, "b", commit=False)
+    await MetricsService.increment_counter(db_session, "a", commit=False)
+    await MetricsService.increment_counter(db_session, "b", commit=False)
+    await MetricsService.increment_counter(db_session, "c", amount=5, commit=False)
+    await db_session.commit()
+
+    counters = await MetricsService.get_all_counters(db_session)
+    assert counters["a"] == 2
+    assert counters["b"] == 2
+    assert counters["c"] == 5
+
+
+@pytest.mark.asyncio
 async def test_metrics_service_log_stats(db_session: AsyncSession):
     await LogService.save_log(
         db_session,

@@ -78,7 +78,10 @@ class AIClient:
                 max_tokens=1000,
                 temperature=0,
             )
-            raw = response.choices[0].message.content.strip().lower()
+            raw = response.choices[0].message.content
+            if raw is None:
+                return "unknown", False
+            raw = raw.strip().lower()
             if "positive" in raw:
                 sentiment = "positive"
             elif "negative" in raw:
@@ -121,7 +124,10 @@ class AIClient:
                 max_tokens=10000,
                 temperature=0.7,
             )
-            reply = response.choices[0].message.content.strip()
+            content = response.choices[0].message.content
+            if content is None:
+                return self._fallback_reply(name), False
+            reply = content.strip()
             return reply, True
         except Exception as e:
             logger.warning(f"AI reply generation failed: {e}")

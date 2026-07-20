@@ -1,6 +1,34 @@
 import json
+import os
 import time
+from contextlib import contextmanager
 from pathlib import Path
+
+if os.name == "nt":
+    import msvcrt
+
+    @contextmanager
+    def _file_lock(lock_path: Path):
+        lock_path.parent.mkdir(parents=True, exist_ok=True)
+        with open(lock_path, "a") as f:
+            msvcrt.locking(f.fileno(), msvcrt.LK_LOCK, 1)
+            try:
+                yield
+            finally:
+                msvcrt.locking(f.fileno(), msvcrt.LK_UNLCK, 1)
+
+else:
+    import fcntl
+
+    @contextmanager
+    def _file_lock(lock_path: Path):
+        lock_path.parent.mkdir(parents=True, exist_ok=True)
+        with open(lock_path, "a") as f:
+            fcntl.flock(f, fcntl.LOCK_EX)
+            try:
+                yield
+            finally:
+                fcntl.flock(f, fcntl.LOCK_UN)
 
 from app.config import settings
 
@@ -29,31 +57,24 @@ class RateLimiter:
         return self._storage_dir / f"{safe_key}.json"
 
     def check(self, key: str) -> bool:
-        """
-        Проверка и регистрация запроса по ключу.
-
-        Args:
-            key: Идентификатор клиента (обычно IP).
-
-        Returns:
-            True если запрос разрешён, False если лимит превышен.
-        """
         file_path = self._get_file_path(key)
+        lock_path = file_path.with_suffix(file_path.suffix + ".lock")
         now = time.time()
         cutoff = now - self._window_seconds
 
-        timestamps: list[float] = []
-        if file_path.exists():
-            try:
-                timestamps = json.loads(file_path.read_text(encoding="utf-8"))
-            except (json.JSONDecodeError, ValueError):
-                timestamps = []
+        with _file_lock(lock_path):
+            timestamps: list[float] = []
+            if file_path.exists():
+                try:
+                    timestamps = json.loads(file_path.read_text(encoding="utf-8"))
+                except (json.JSONDecodeError, ValueError):
+                    timestamps = []
 
-        timestamps = [t for t in timestamps if t > cutoff]
+            timestamps = [t for t in timestamps if t > cutoff]
 
-        if len(timestamps) >= self._max_requests:
-            return False
+            if len(timestamps) >= self._max_requests:
+                return False
 
-        timestamps.append(now)
-        file_path.write_text(json.dumps(timestamps), encoding="utf-8")
-        return True
+            timestamps.append(now)
+            file_path.write_text(json.dumps(timestamps), encoding="utf-8")
+            return True
