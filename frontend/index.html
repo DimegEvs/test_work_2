@@ -1,0 +1,493 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Contact Form API — живая витрина</title>
+  <style>
+    :root {
+      --ink: #0f1115;
+      --paper: #f3e8d8;
+      --accent: #e14c1d;
+      --teal: #2fa7b5;
+      --muted: #7a7d86;
+      --line: rgba(255, 255, 255, 0.06);
+      --radius: 18px;
+      --shadow: 0 20px 50px rgba(0, 0, 0, 0.25);
+    }
+
+    @import url("https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap");
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+      background: radial-gradient(circle at 20% 20%, rgba(47, 167, 181, 0.12), transparent 32%),
+                  radial-gradient(circle at 80% 0%, rgba(225, 76, 29, 0.16), transparent 30%),
+                  var(--ink);
+      color: var(--paper);
+      line-height: 1.6;
+      letter-spacing: 0.01em;
+      position: relative;
+      overflow-x: hidden;
+    }
+
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(var(--line) 1px, transparent 1px),
+        linear-gradient(90deg, var(--line) 1px, transparent 1px);
+      background-size: 32px 32px;
+      mix-blend-mode: screen;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    main {
+      position: relative;
+      z-index: 1;
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 56px 28px 96px;
+      display: grid;
+      gap: 28px;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+    }
+
+    header {
+      grid-column: 1 / -1;
+      display: grid;
+      gap: 16px;
+      align-items: start;
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.18em;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .eyebrow::before {
+      content: "";
+      width: 38px;
+      height: 2px;
+      background: linear-gradient(90deg, var(--accent), var(--teal));
+      border-radius: 999px;
+    }
+
+    h1 {
+      margin: 0;
+      font-family: "Space Grotesk", "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font-size: clamp(36px, 5vw, 56px);
+      line-height: 1.05;
+      letter-spacing: -0.02em;
+    }
+
+    .hero-row {
+      display: grid;
+      grid-template-columns: 1.4fr 1fr;
+      gap: 20px;
+      align-items: center;
+    }
+
+    @media (max-width: 900px) {
+      .hero-row { grid-template-columns: 1fr; }
+    }
+
+    .lede {
+      margin: 0;
+      color: var(--muted);
+      max-width: 700px;
+      font-size: 16px;
+    }
+
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 6px;
+    }
+
+    .chip {
+      padding: 8px 12px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      font-size: 12px;
+      color: var(--paper);
+      background: rgba(255, 255, 255, 0.04);
+    }
+
+    .panel {
+      background: rgba(255, 255, 255, 0.02);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 22px 22px 20px;
+      box-shadow: var(--shadow);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .panel::before {
+      content: "";
+      position: absolute;
+      inset: -20%;
+      background: radial-gradient(circle at 30% 20%, rgba(225, 76, 29, 0.08), transparent 40%),
+                  radial-gradient(circle at 80% 0%, rgba(47, 167, 181, 0.09), transparent 32%);
+      opacity: 0.9;
+      pointer-events: none;
+    }
+
+    .panel > * { position: relative; z-index: 1; }
+
+    .panel h2 {
+      margin: 0 0 10px;
+      font-size: 20px;
+      letter-spacing: -0.01em;
+      font-family: "Space Grotesk", "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    .panel p { margin: 0 0 14px; color: var(--muted); }
+
+    .stack { display: grid; gap: 12px; }
+
+    label {
+      font-size: 13px;
+      color: var(--paper);
+      margin-bottom: 6px;
+      display: block;
+      letter-spacing: 0.01em;
+    }
+
+    input, textarea {
+      width: 100%;
+      padding: 12px 13px;
+      border-radius: 12px;
+      border: 1px solid var(--line);
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--paper);
+      font-family: inherit;
+      font-size: 14px;
+      transition: border-color 160ms ease, box-shadow 160ms ease, transform 160ms ease;
+    }
+
+    input:focus, textarea:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(225, 76, 29, 0.18);
+      transform: translateY(-1px);
+    }
+
+    textarea { min-height: 120px; resize: vertical; }
+
+    .btn-row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+
+    button {
+      appearance: none;
+      border: none;
+      cursor: pointer;
+      padding: 12px 18px;
+      border-radius: 12px;
+      font-weight: 600;
+      letter-spacing: 0.01em;
+      font-family: "Space Grotesk", "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: var(--ink);
+      background: linear-gradient(120deg, var(--accent), #ff7b46);
+      box-shadow: 0 10px 30px rgba(225, 76, 29, 0.35);
+      transition: transform 160ms ease, box-shadow 160ms ease;
+    }
+
+    button.secondary {
+      color: var(--paper);
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid var(--line);
+      box-shadow: none;
+    }
+
+    button:hover { transform: translateY(-1px); }
+    button:active { transform: translateY(0); }
+
+    .status {
+      font-size: 13px;
+      color: var(--muted);
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px dashed var(--line);
+      min-height: 44px;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .grid-2 { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
+
+    code, pre {
+      font-family: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+      background: rgba(255, 255, 255, 0.04);
+      border-radius: 14px;
+      border: 1px solid var(--line);
+      color: var(--paper);
+      padding: 14px;
+      overflow-x: auto;
+    }
+
+    pre { margin: 0; line-height: 1.5; }
+
+    .metric-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      gap: 10px;
+    }
+
+    .metric {
+      padding: 12px 10px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--line);
+    }
+
+    .metric strong { display: block; font-size: 18px; }
+    .metric span { color: var(--muted); font-size: 12px; }
+
+    .stamp {
+      display: inline-flex;
+      gap: 8px;
+      align-items: center;
+      background: rgba(47, 167, 181, 0.12);
+      color: #b3f0f7;
+      border: 1px solid rgba(47, 167, 181, 0.5);
+      padding: 8px 12px;
+      border-radius: 10px;
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+    }
+
+    .stamp::before {
+      content: "●";
+      color: #7ef3ff;
+      font-size: 10px;
+    }
+
+    .signature {
+      margin-top: 12px;
+      padding-left: 6px;
+      border-left: 3px solid var(--accent);
+      color: var(--muted);
+    }
+
+    .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+    .full { grid-column: 1 / -1; }
+
+    a { color: var(--teal); }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <div class="eyebrow">API, которое отвечает живым голосом</div>
+      <div class="hero-row">
+        <div>
+          <h1>Новая витрина Contact Form API — меньше шаблонов, больше характера.</h1>
+          <p class="lede">Асинхронный FastAPI-бэкенд с AI-ответами, rate limiting и SMTP. Этой страницей можно сразу отправить обращение, проверить здоровье сервиса и увидеть сэмплы запросов.</p>
+          <div class="chips">
+            <span class="chip">AI sentiment + reply</span>
+            <span class="chip">Rate limit 5/мин</span>
+            <span class="chip">Postgres + Alembic</span>
+            <span class="chip">OpenRouter ready</span>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="stamp">live console</div>
+          <h2>Запрос: POST /api/contact</h2>
+          <pre>{
+          <p class="signature">Ответит сразу с тональностью и готовым письмом. Попробуйте ниже.</p>
+        </div>
+      </div>
+    </header>
+
+    <section class="panel">
+      <h2>Отправить обращение</h2>
+      <p>Форма бьёт прямо в эндпоинт /api/contact. AI-ответ и предупреждения выводятся в статус.</p>
+      <form id="contact-form" class="stack" autocomplete="on">
+        <div class="form-grid">
+          <label class="full">
+            Имя
+            <input name="name" required minlength="2" maxlength="100" placeholder="Иван Иванов" />
+          </label>
+          <label>
+            Телефон
+            <input name="phone" required minlength="7" maxlength="20" placeholder="+79991234567" />
+          </label>
+          <label>
+            Email
+            <input type="email" name="email" required maxlength="255" placeholder="user@example.com" />
+          </label>
+          <label class="full">
+            Сообщение
+            <textarea name="comment" required minlength="10" maxlength="2000" placeholder="Расскажите, что важно"></textarea>
+          </label>
+        </div>
+        <div class="btn-row">
+          <button type="submit">Отправить в API</button>
+          <button type="button" class="secondary" id="fill-demo">Заполнить демо-данные</button>
+        </div>
+        <div class="status" id="form-status">Статус появится здесь.</div>
+      </form>
+    </section>
+
+    <section class="grid-2">
+      <div class="panel">
+        <h2>Здоровье сервиса</h2>
+        <p>Дёргает GET /api/health. Покажет версию, AI/SMTP доступность.</p>
+        <div class="btn-row" style="margin-bottom:10px;">
+          <button type="button" class="secondary" id="check-health">Проверить /health</button>
+        </div>
+        <div class="status" id="health-status">—</div>
+      </div>
+      <div class="panel">
+        <h2>Метрики</h2>
+        <p>Срез GET /api/metrics: счётчики по статусам и тональностям.</p>
+        <div class="btn-row" style="margin-bottom:10px;">
+          <button type="button" class="secondary" id="load-metrics">Загрузить /metrics</button>
+        </div>
+        <div class="metric-grid" id="metric-grid"></div>
+        <div class="status" id="metrics-status">—</div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2>Коды и интеграция</h2>
+      <p>Подключите прямо из фронта или бэкенда. Ниже — готовые куски.</p>
+      <div class="grid-2">
+        <div>
+          <h3>fetch (browser)</h3>
+          <pre>fetch("/api/contact", {
+  method: "POST",
+  headers: { "Content-Type": "application/json" },
+  body: JSON.stringify({ name, phone, email, comment })
+}).then(r => r.json());</pre>
+        </div>
+        <div>
+          <h3>curl</h3>
+          <pre>curl -X POST http://localhost:8000/api/contact \
+  -H "Content-Type: application/json" \
+  -d '{"name":"Тест","phone":"+79991234567","email":"demo@example.com","comment":"hello"}'</pre>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const form = document.getElementById("contact-form");
+    const formStatus = document.getElementById("form-status");
+    const fillDemo = document.getElementById("fill-demo");
+    const healthBtn = document.getElementById("check-health");
+    const healthStatus = document.getElementById("health-status");
+    const metricsBtn = document.getElementById("load-metrics");
+    const metricsStatus = document.getElementById("metrics-status");
+    const metricGrid = document.getElementById("metric-grid");
+
+    function setStatus(el, text, isError = false) {
+      el.textContent = typeof text === "string" ? text : JSON.stringify(text, null, 2);
+      el.style.borderColor = isError ? "rgba(225,76,29,0.8)" : "var(--line)";
+      el.style.color = isError ? "#ffb6a1" : "var(--paper)";
+    }
+
+    function apiBase() {
+      return window.location.origin;
+    }
+
+    form?.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const data = Object.fromEntries(new FormData(form).entries());
+      setStatus(formStatus, "Отправляем...", false);
+      try {
+        const res = await fetch(`${apiBase()}/api/contact`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(data)
+        });
+        const json = await res.json();
+        if (!res.ok) throw new Error(json?.detail || res.statusText);
+        setStatus(formStatus, json);
+      } catch (err) {
+        setStatus(formStatus, `Ошибка: ${err.message}` || "Ошибка запроса", true);
+      }
+    });
+
+    fillDemo?.addEventListener("click", () => {
+      form.querySelector("[name=name]").value = "Иван Иванов";
+      form.querySelector("[name=phone]").value = "+79991234567";
+      form.querySelector("[name=email]").value = "demo@example.com";
+      form.querySelector("[name=comment]").value = "Здравствуйте! Хочу демо AI-ответа и проверку rate limiting.";
+      formStatus.textContent = "Демо заполнено — можно отправлять.";
+    });
+
+    healthBtn?.addEventListener("click", async () => {
+      setStatus(healthStatus, "Запрос...", false);
+      try {
+        const res = await fetch(`${apiBase()}/api/health`);
+        const json = await res.json();
+        if (!res.ok) throw new Error(json?.detail || res.statusText);
+        setStatus(healthStatus, json);
+      } catch (err) {
+        setStatus(healthStatus, `Ошибка: ${err.message}`, true);
+      }
+    });
+
+    metricsBtn?.addEventListener("click", async () => {
+      metricsStatus.textContent = "Запрос...";
+      metricsStatus.style.color = "var(--paper)";
+      metricGrid.innerHTML = "";
+      try {
+        const res = await fetch(`${apiBase()}/api/metrics`);
+        const json = await res.json();
+        if (!res.ok) throw new Error(json?.detail || res.statusText);
+
+        const entries = [
+          ["Всего запросов", json?.total_requests ?? 0],
+          ["Статусы", json?.by_status ?? {}],
+          ["Тональности", json?.by_sentiment ?? {}],
+          ["AI доступен", json?.ai_available_count ?? 0],
+          ["AI fallback", json?.ai_fallback_count ?? 0],
+          ["Логов за 24ч", json?.last_24h_count ?? 0],
+          ["Последний лог", json?.last_request_at ?? "—"],
+        ];
+
+        let hasData = false;
+        entries.forEach(([label, value]) => {
+          if (value === null || value === undefined) return;
+          const isObject = typeof value === "object" && !Array.isArray(value);
+          const display = isObject ? Object.entries(value).map(([k, v]) => `${k}: ${v}`).join("\n") : value;
+          if ((isObject && Object.keys(value).length === 0) || (!isObject && value === 0 && label !== "Последний лог")) {
+            // still render zero to be explicit
+          }
+          hasData = true;
+          const item = document.createElement("div");
+          item.className = "metric";
+          item.innerHTML = `<strong>${display || 0}</strong><span>${label}</span>`;
+          metricGrid.appendChild(item);
+        });
+
+        if (!hasData) {
+          metricsStatus.textContent = "Нет данных";
+          return;
+        }
+
+        metricsStatus.textContent = "";
+      } catch (err) {
+        metricGrid.innerHTML = "";
+        metricsStatus.textContent = `Ошибка: ${err.message}`;
+        metricsStatus.style.color = "#ffb6a1";
+      }
+    });
+  </script>
+</body>
+</html>

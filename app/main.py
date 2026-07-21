@@ -1,7 +1,9 @@
 import logging
 from contextlib import asynccontextmanager
+from pathlib import Path
 
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
+from fastapi.responses import FileResponse
 
 from app.api.v1.router import api_router
 from app.config import settings
@@ -55,6 +57,14 @@ def create_app() -> FastAPI:
     setup_cors(app)
     register_exception_handlers(app)
     app.include_router(api_router)
+
+    frontend_path = settings.base_dir / "frontend" / "index.html"
+
+    @app.get("/", include_in_schema=False)
+    async def serve_frontend():  # type: ignore[override]
+        if not frontend_path.exists():
+            raise HTTPException(status_code=404, detail="Frontend not found")
+        return FileResponse(path=frontend_path, media_type="text/html")
 
     return app
 
